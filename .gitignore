@@ -1,1 +1,7 @@
 .env
+noidy.db
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.env
