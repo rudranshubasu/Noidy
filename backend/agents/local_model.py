@@ -8,15 +8,21 @@ LOCAL_MODEL = "gemma4:e2b"  # swap to e4b if needed
 
 async def chat_local(
     messages: list[dict],
-    stream: bool = False
+    stream: bool = False,
+    system_prompt: str | None = None,
 ) -> str | AsyncGenerator[str, None]:
     """
     Send a chat request to the local Ollama model.
     Returns full response string, or async generator if streaming.
     """
+    full_messages = []
+    if system_prompt:
+        full_messages.append({"role": "system", "content": system_prompt})
+    full_messages.extend(messages)
+
     payload = {
         "model": LOCAL_MODEL,
-        "messages": messages,
+        "messages": full_messages,
         "stream": stream,
     }
 
