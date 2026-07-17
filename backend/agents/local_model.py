@@ -60,20 +60,28 @@ async def get_complexity_verdict(user_message: str) -> str:
     Ask local Gemma to classify message complexity.
     Returns: 'simple' or 'complex'
     """
-    messages = [
-        {
-            "role": "system",
-            "content": (
-                "You are a routing classifier. Your only job is to decide if a user message "
-                "requires simple or complex processing.\n\n"
-                "Simple: basic task creation, short replies, category assignment, reminders.\n"
-                "Complex: action planning, deep emotional support, pattern analysis, multi-step breakdowns.\n\n"
-                "Respond with exactly one word: 'simple' or 'complex'. Nothing else."
-            ),
+    payload = {
+        "model": LOCAL_MODEL,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "Routing classifier only. "
+                    "Reply with exactly one word: 'simple' or 'complex'. "
+                    "Simple: tasks, reminders, short chat. "
+                    "Complex: planning, emotional support, pattern analysis."
+                ),
+            },
+            {"role": "user", "content": user_message},
+        ],
+        "stream": False,
+        "options": {
+            "num_predict": 3,
+            "temperature": 0.0,
         },
-        {"role": "user", "content": user_message},
-    ]
-
-    result = await chat_local(messages)
-    verdict = str(result).strip().lower()
-    return verdict if verdict in ("simple", "complex") else "simple"
+    }
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        response = await client.post(f"{OLLAMA_BASE_URL}/api/chat", json=payload)
+        response.raise_for_status()
+        verdict = response.json()["message"]["content"].strip().lower()
+        return verdict if verdict in ("simple", "complex") else "simple"
